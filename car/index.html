@@ -1,0 +1,1518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive 3D Car Simulator - Advanced</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
+                "cannon-es": "https://unpkg.com/cannon-es@0.20.0/dist/cannon-es.js"
+            }
+        }
+    </script>
+</head>
+<body>
+
+    <div id="canvas-container"></div>
+
+    <!-- Overview Right Sidebar -->
+    <div id="overview-sidebar" class="hidden">
+        <div class="overview-header">
+            <h2>Engine Components</h2>
+            <button id="close-overview" class="close-btn">×</button>
+        </div>
+        <div class="overview-content">
+            <div class="part-card">
+                <div class="card-image">
+                    <img src="modelinfo.jpg" alt="V8 Engine Overview">
+                </div>
+                <div class="card-content">
+                    <h3>V8 Engine Block</h3>
+                    <p>The core of the engine, housing all cylinders and providing the foundation for the entire powertrain system.</p>
+                </div>
+            </div>
+
+            <div class="part-card">
+                <div class="card-image">
+                    <img src="1.PNG" alt="Exploded Engine View">
+                </div>
+                <div class="card-content">
+                    <h3>Complete Engine Assembly</h3>
+                    <p>Exploded view showing all major components including cylinder heads, valve covers, supercharger, carburetor, and exhaust headers.</p>
+                </div>
+            </div>
+
+            <div class="part-card">
+                <div class="card-image">
+                    <img src="2.PNG" alt="Supercharger & Intake">
+                </div>
+                <div class="card-content">
+                    <h3>Supercharger & Intake System</h3>
+                    <p>Forced induction system with individual throttle bodies and velocity stacks. Compresses air for increased power output.</p>
+                </div>
+            </div>
+
+            <div class="part-card">
+                <div class="card-image">
+                    <img src="3.PNG" alt="Carburetor & Accessories">
+                </div>
+                <div class="card-content">
+                    <h3>Carburetor & Accessories</h3>
+                    <p>Multi-barrel carburetor system with water pump, pulleys, and bearings. Manages fuel-air mixture delivery.</p>
+                </div>
+            </div>
+
+            <div class="part-card">
+                <div class="card-image">
+                    <img src="4.PNG" alt="Cylinder Head & Valve Cover">
+                </div>
+                <div class="card-content">
+                    <h3>Cylinder Head & Valve Cover</h3>
+                    <p>Seals the top of cylinders, houses valves and spark plugs. Valve cover protects internal components and displays engine branding.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Component Models Submenu -->
+    <div id="component-submenu" class="component-submenu">
+        <div class="submenu-header">
+            <h3>Car Component Models</h3>
+        </div>
+        <div class="submenu-content">
+            <div class="model-item">8v Engine</div>
+            <div class="model-item">V6 Turbo Engine</div>
+            <div class="model-item">V12 Supercharged</div>
+            <div class="model-item">Inline 4 Cylinder</div>
+            <div class="model-item">Rotary Engine</div>
+            <div class="model-item">Hybrid Powertrain</div>
+            <div class="model-item">Electric Motor</div>
+            <div class="model-item">Diesel Engine</div>
+            <div class="model-item">V8 Hemi</div>
+            <div class="model-item">Flat 6 Boxer</div>
+            <div class="model-item">V10 Racing</div>
+            <div class="model-item">Twin Turbo V8</div>
+            <div class="model-item">Inline 6 Cylinder</div>
+            <div class="model-item">W16 Quad Turbo</div>
+            <div class="model-item">V8 Supercharged</div>
+            <div class="model-item">Hybrid V6</div>
+            <div class="model-item">Electric Dual Motor</div>
+            <div class="model-item">V8 Diesel</div>
+            <div class="model-item">Inline 5 Cylinder</div>
+            <div class="model-item">V8 Bi-Turbo</div>
+        </div>
+        <div class="scroll-indicator"></div>
+    </div>
+
+    <!-- Info Panel -->
+    <div id="info-panel">
+        <button id="close-panel" class="close-btn">×</button>
+        <h2 id="part-title">Select a Component</h2>
+        <div class="label">Function</div>
+        <p id="part-desc">Click on any car part to view detailed engineering specifications.</p>
+        <div class="label">Materials</div>
+        <p id="part-materials">--</p>
+        <div class="label">Maintenance</div>
+        <p id="part-maint">--</p>
+        <div class="label">ECU Role</div>
+        <p id="part-ecu">--</p>
+    </div>
+
+    <!-- Professional Left Sidebar -->
+    <div id="sidebar">
+        <div class="sidebar-section">
+            <div class="section-header" data-section="component">
+                <span>Component</span>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="section-content" id="component-section">
+                <div class="car-component-item" id="car-component-trigger">
+                    <span class="car-component-label">Car Component</span>
+                    <span class="arrow">▶</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="section-header" data-section="overview">
+                <span>Overview</span>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="section-content" id="overview-section">
+                <button id="btn-overview" class="sidebar-btn">Show Parts</button>
+            </div>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="section-header" data-section="view">
+                <span>View</span>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="section-content" id="view-section">
+                <button id="btn-wireframe" class="sidebar-btn">Wireframe</button>
+                <button id="btn-bg-mode" class="sidebar-btn">Background</button>
+                <button id="btn-reset" class="sidebar-btn">Reset View</button>
+            </div>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="section-header" data-section="simulation">
+                <span>Simulation</span>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="section-content" id="simulation-section">
+                <button id="btn-drive" class="sidebar-btn">Drive Mode</button>
+                <div id="driving-controls" class="sub-menu hidden">
+                    <button id="btn-accelerate" class="sidebar-btn sub-btn">Accelerate</button>
+                    <button id="btn-brake" class="sidebar-btn sub-btn">Brake</button>
+                    <div class="control-row">
+                        <label>Steering</label>
+                        <input type="range" id="steering-slider" min="-30" max="30" value="0">
+                        <span id="steering-value">0°</span>
+                    </div>
+                    <div class="speed-display">
+                        Speed: <span id="speed-display">0</span> mph
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="section-header" data-section="display">
+                <span>Display</span>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="section-content" id="display-section">
+                <button id="btn-explode" class="sidebar-btn">Exploded View</button>
+                <button id="btn-decompose" class="sidebar-btn">Decompose</button>
+                <button id="btn-hide-parts" class="sidebar-btn">Visibility</button>
+                <div id="visibility-controls" class="sub-menu hidden">
+                    <label class="checkbox-label"><input type="checkbox" data-part="chassis" checked> Chassis</label>
+                    <label class="checkbox-label"><input type="checkbox" data-part="engine_block" checked> Engine</label>
+                    <label class="checkbox-label"><input type="checkbox" data-part="piston_1" checked> Pistons</label>
+                    <label class="checkbox-label"><input type="checkbox" data-part="ecu" checked> ECU</label>
+                    <label class="checkbox-label"><input type="checkbox" data-part="battery" checked> Battery</label>
+                    <label class="checkbox-label"><input type="checkbox" data-part="radiator" checked> Radiator</label>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="section-header" data-section="customize">
+                <span>Customize</span>
+                <span class="arrow">▶</span>
+            </div>
+            <div class="section-content" id="customize-section">
+                <div class="color-control">
+                    <label>Chassis</label>
+                    <input type="color" id="color-chassis" value="#cc0000">
+                </div>
+                <div class="color-control">
+                    <label>Engine</label>
+                    <input type="color" id="color-engine" value="#333333">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+        import { carData } from './js/carData.js';
+        import { CarController } from './js/CarController.js';
+        import { AnimationController } from './js/AnimationController.js';
+        
+        // Try to import Cannon-es, but don't fail if it doesn't work
+        let CANNON = null;
+        let PhysicsController = null;
+        import('cannon-es').then(module => {
+            CANNON = module;
+            return import('./js/PhysicsController.js');
+        }).then(module => {
+            PhysicsController = module.PhysicsController;
+        }).catch(e => {
+            console.warn('Physics library not available, continuing without physics:', e);
+        });
+
+        // --- 1. SETUP SCENE ---
+        const scene = new THREE.Scene();
+        let bgMode = 'dark'; // 'dark' or 'grey'
+        scene.background = new THREE.Color(0x1a1a1a);
+        // Reduced fog for better visibility
+        scene.fog = new THREE.Fog(0x1a1a1a, 20, 100);
+
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        // Position camera to view the engine model (centered at origin after centering)
+        camera.position.set(3, 2, 3);
+        camera.lookAt(0, 0, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        // Enhanced Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+        scene.add(ambientLight);
+        
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+        dirLight.position.set(5, 10, 7);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 2048;
+        dirLight.shadow.mapSize.height = 2048;
+        dirLight.shadow.camera.near = 0.5;
+        dirLight.shadow.camera.far = 50;
+        dirLight.shadow.camera.left = -10;
+        dirLight.shadow.camera.right = 10;
+        dirLight.shadow.camera.top = 10;
+        dirLight.shadow.camera.bottom = -10;
+        scene.add(dirLight);
+
+        const pointLight = new THREE.PointLight(0x00d2ff, 0.8, 20);
+        pointLight.position.set(-5, 5, -5);
+        scene.add(pointLight);
+
+        const fillLight = new THREE.DirectionalLight(0xffffff, 0.4);
+        fillLight.position.set(-5, 5, -5);
+        scene.add(fillLight);
+
+        // Controls
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.minDistance = 2;
+        controls.maxDistance = 20;
+
+        // --- 2. BUILD DETAILED CAR ---
+        const carGroup = new THREE.Group();
+        scene.add(carGroup);
+
+        let modelLoaded = false;
+        let loadedModel = null; // Store reference to loaded model for decomposition
+        let usePhysics = false;
+
+        function createPart(name, geometry, color, position, rotation = [0, 0, 0], parent) {
+            const material = new THREE.MeshStandardMaterial({ 
+                color: color, 
+                roughness: 0.3, 
+                metalness: 0.7 
+            });
+            const mesh = new THREE.Mesh(geometry, material);
+            mesh.name = name;
+            mesh.position.set(...position);
+            mesh.rotation.set(...rotation);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            mesh.userData = { 
+                originalPos: mesh.position.clone(),
+                originalRot: mesh.rotation.clone(),
+                visible: true
+            };
+            parent.add(mesh);
+            return mesh;
+        }
+
+        function setupModel(model) {
+            let meshCount = 0;
+            model.traverse((child) => {
+                if (child.isMesh) {
+                    meshCount++;
+                    // Make absolutely sure mesh is visible
+                    child.visible = true;
+                    child.castShadow = true;
+                    child.receiveShadow = true;
+                    
+                    // Store original transforms
+                    if (!child.userData.originalPos) {
+                        child.userData.originalPos = child.position.clone();
+                    }
+                    if (!child.userData.originalRot) {
+                        child.userData.originalRot = child.rotation.clone();
+                    }
+                    
+                    // Ensure material is properly set up and visible
+                    if (child.material) {
+                        // Handle both single materials and arrays
+                        const materials = Array.isArray(child.material) ? child.material : [child.material];
+                        materials.forEach(mat => {
+                            if (mat) {
+                                mat.roughness = 0.3;
+                                mat.metalness = 0.7;
+                                // Ensure material is fully opaque and visible
+                                if (mat.transparent !== undefined) {
+                                    mat.transparent = false;
+                                }
+                                if (mat.opacity !== undefined && mat.opacity < 1) {
+                                    mat.opacity = 1.0;
+                                }
+                            }
+                        });
+                    }
+                }
+            });
+            console.log('Setup complete - Total meshes processed:', meshCount);
+        }
+
+        // Load V8 Engine Model
+        const loader = new GLTFLoader();
+        const engineGroup = new THREE.Group();
+        engineGroup.name = 'v8_engine';
+        
+        loader.load(
+            'assets/models/v8_hot_rod_engine.glb',
+            (gltf) => {
+                const model = gltf.scene;
+                loadedModel = model; // Store reference for decomposition
+                setupModel(model);
+                
+                // Calculate bounding box to center and scale properly
+                const box = new THREE.Box3().setFromObject(model);
+                const center = box.getCenter(new THREE.Vector3());
+                const size = box.getSize(new THREE.Vector3());
+                
+                console.log('Model bounding box:', box);
+                console.log('Model center:', center);
+                console.log('Model size:', size);
+                
+                // Center the model
+                model.position.sub(center);
+                
+                // Scale to fit nicely (adjust based on model size)
+                const maxDimension = Math.max(size.x, size.y, size.z);
+                const targetSize = 2; // Target size in scene units
+                const scale = targetSize / maxDimension;
+                model.scale.set(scale, scale, scale);
+                
+                console.log('Applied scale:', scale);
+                console.log('Model position after centering:', model.position);
+                
+                // Position the engine at center (already centered, just adjust height)
+                model.position.set(0, 0, 0);
+                // Optional: rotate if needed
+                // model.rotation.y = Math.PI / 2;
+                
+                engineGroup.add(model);
+                carGroup.add(engineGroup);
+                
+                // Extract and log all part names from the model
+                const partNames = [];
+                const allMeshes = [];
+                let meshIndex = 0;
+                model.traverse((child) => {
+                    if (child.isMesh) {
+                        allMeshes.push(child);
+                        // Make absolutely sure every mesh is visible
+                        child.visible = true;
+                        
+                        // Give each mesh a unique identifier
+                        if (!child.userData.uniqueId) {
+                            child.userData.uniqueId = `mesh_${meshIndex++}`;
+                        }
+                        
+                        // Try to infer component type from mesh name
+                        const meshName = child.name || '';
+                        const lowerName = meshName.toLowerCase();
+                        
+                        // Assign component type based on name patterns
+                        if (!child.userData.componentType) {
+                            if (lowerName.includes('fan') || lowerName.includes('supercharger')) {
+                                child.userData.componentType = 'supercharger';
+                            } else if (lowerName.includes('gear') || lowerName.includes('crank')) {
+                                child.userData.componentType = 'crankshaft';
+                            } else if (lowerName.includes('cylinder') && !lowerName.includes('head')) {
+                                child.userData.componentType = 'cylinder';
+                            } else if (lowerName.includes('head')) {
+                                child.userData.componentType = 'cylinder_head';
+                            } else if (lowerName.includes('chrome') || lowerName.includes('cube')) {
+                                child.userData.componentType = 'engine_block';
+                            } else if (lowerName.includes('material')) {
+                                child.userData.componentType = 'engine_block';
+                            } else {
+                                child.userData.componentType = 'engine_block'; // Default
+                            }
+                        }
+                        
+                        if (child.name) {
+                            partNames.push(child.name);
+                            // Also check if this part name exists in carData
+                            if (carData[child.name]) {
+                                console.log('✓ Found matching part:', child.name);
+                            } else {
+                                console.log('⚠ Part without data:', child.name, '→ Inferred type:', child.userData.componentType);
+                            }
+                        } else {
+                            console.log('⚠ Unnamed mesh found at:', child.position, 'ID:', child.userData.uniqueId, 'Type:', child.userData.componentType);
+                        }
+                    }
+                });
+                console.log('All model parts:', partNames);
+                console.log('Total meshes found:', allMeshes.length);
+                console.log('Total named parts:', partNames.length);
+                
+                // Double-check all meshes are visible
+                allMeshes.forEach((mesh, index) => {
+                    if (!mesh.visible) {
+                        console.warn('Making mesh visible:', index, mesh.name || 'unnamed');
+                        mesh.visible = true;
+                    }
+                });
+                
+                // Re-initialize car controller to include model parts
+                if (carController) {
+                    carController.initParts();
+                    console.log('Car controller re-initialized with model parts');
+                }
+                
+                modelLoaded = true;
+                console.log('V8 Engine model loaded and positioned successfully');
+                console.log('Model children count:', model.children.length);
+                
+                // Force a render update
+                renderer.render(scene, camera);
+            },
+            (progress) => {
+                const percent = progress.loaded / progress.total * 100;
+                console.log('Loading progress:', percent.toFixed(1) + '%');
+            },
+            (error) => {
+                console.error('Error loading model:', error);
+                // Don't create fallback parts - just show error
+                modelLoaded = true;
+            }
+        );
+
+        const grid = new THREE.GridHelper(20, 20, 0x444444, 0x222222);
+        scene.add(grid);
+
+        // --- 2.5. PHYSICS SETUP ---
+        let world = null;
+        if (CANNON) {
+            try {
+                world = new CANNON.World({
+                    gravity: new CANNON.Vec3(0, -9.82, 0)
+                });
+                world.broadphase = new CANNON.NaiveBroadphase();
+                world.solver.iterations = 10;
+
+                const groundShape = new CANNON.Plane();
+                const groundBody = new CANNON.Body({ mass: 0 });
+                groundBody.addShape(groundShape);
+                groundBody.quaternion.setFromAxisAngle(new CANNON.Vec3(1, 0, 0), -Math.PI / 2);
+                world.add(groundBody);
+            } catch (e) {
+                console.warn('Physics setup failed:', e);
+            }
+        }
+
+        const carController = new CarController(carGroup);
+        const animController = new AnimationController();
+        let physicsController = null;
+
+        // --- 3. INTERACTION LOGIC (Raycasting) ---
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+        let selectedObject = null;
+        const originalMaterials = new Map();
+
+        function onMouseClick(event) {
+            // Don't select if clicking on UI elements
+            const target = event.target;
+            if (target.tagName === 'BUTTON' || 
+                target.tagName === 'INPUT' || 
+                target.closest('#sidebar') || 
+                target.closest('#info-panel')) {
+                return;
+            }
+
+            // Adjust mouse coordinates for sidebar offset
+            const canvasRect = renderer.domElement.getBoundingClientRect();
+            mouse.x = ((event.clientX - canvasRect.left) / canvasRect.width) * 2 - 1;
+            mouse.y = -((event.clientY - canvasRect.top) / canvasRect.height) * 2 + 1;
+
+            raycaster.setFromCamera(mouse, camera);
+            // Include all nested objects in the model for selection
+            const intersects = raycaster.intersectObjects(carGroup.children, true);
+
+            console.log('Click detected, intersects:', intersects.length);
+            
+            if (intersects.length > 0) {
+                // Log all intersections for debugging
+                console.log('All intersections:', intersects.map((i, idx) => ({
+                    index: idx,
+                    object: i.object.name || 'unnamed',
+                    uuid: i.object.uuid,
+                    distance: i.distance.toFixed(2),
+                    point: i.point.toArray().map(v => v.toFixed(2))
+                })));
+                
+                // Filter to only meshes (skip groups, helpers, etc.)
+                const meshIntersects = intersects.filter(i => 
+                    i.object.isMesh || i.object.isSkinnedMesh || i.object.isInstancedMesh
+                );
+                
+                if (meshIntersects.length > 0) {
+                    // Deduplicate by mesh UUID (same mesh object should only appear once)
+                    const uniqueMeshes = new Map();
+                    meshIntersects.forEach(intersection => {
+                        const mesh = intersection.object;
+                        const uuid = mesh.uuid;
+                        // Keep only the closest intersection for each unique mesh
+                        if (!uniqueMeshes.has(uuid) || intersection.distance < uniqueMeshes.get(uuid).distance) {
+                            uniqueMeshes.set(uuid, intersection);
+                        }
+                    });
+                    
+                    // Convert back to array and sort by distance
+                    const uniqueIntersections = Array.from(uniqueMeshes.values())
+                        .sort((a, b) => a.distance - b.distance);
+                    
+                    console.log(`Found ${uniqueIntersections.length} unique meshes (from ${meshIntersects.length} intersections):`, 
+                        uniqueIntersections.map(i => ({
+                            name: i.object.name || 'unnamed',
+                            uuid: i.object.uuid.substring(0, 8),
+                            distance: i.distance.toFixed(2),
+                            componentType: i.object.userData.componentType || 'unknown'
+                        }))
+                    );
+                    
+                    // Always select the CLOSEST unique mesh
+                    const closestMesh = uniqueIntersections[0].object;
+                    const meshInfo = {
+                        name: closestMesh.name || 'unnamed',
+                        uuid: closestMesh.uuid,
+                        uniqueId: closestMesh.userData.uniqueId || 'none',
+                        componentType: closestMesh.userData.componentType || 'unknown',
+                        distance: uniqueIntersections[0].distance.toFixed(2)
+                    };
+                    console.log('Selected closest unique mesh:', meshInfo);
+                    selectComponent(closestMesh);
+                } else {
+                    console.log('No mesh found in intersections');
+                    deselectComponent();
+                }
+            } else {
+                console.log('No intersection, deselecting');
+                deselectComponent();
+            }
+        }
+
+        // Mapping from GLB mesh names to carData keys
+        const meshNameMapping = {
+            // Engine block components
+            'cube': 'engine_block',
+            'cube001': 'engine_block',
+            'cylinder': 'cylinder',
+            'cylinder002': 'cylinder',
+            'cylinder003': 'cylinder',
+            'cylinder004': 'cylinder',
+            'cylinder006': 'cylinder',
+            'cylinder008': 'cylinder',
+            // Supercharger/Intake
+            'fan': 'supercharger',
+            'fan004': 'supercharger',
+            // Gear/Pulley
+            'gear': 'crankshaft',
+            // Chrome parts - likely engine covers
+            'chrome': 'engine_block',
+            // Material parts - try to match by context
+            'material': 'engine_block',
+            'material001': 'engine_block',
+            'material003': 'engine_block',
+            'material004': 'engine_block',
+            'material005': 'engine_block',
+            'material007': 'engine_block',
+            'material008': 'engine_block',
+        };
+
+        // Helper function to find component name by traversing up the parent chain
+        function findComponentName(object) {
+            let current = object;
+            let name = object.name;
+            
+            // First check if object has a stored component type
+            if (object.userData && object.userData.componentType && carData[object.userData.componentType]) {
+                return object.userData.componentType;
+            }
+            
+            // First check if current object has a name that matches carData
+            if (name && carData[name]) {
+                return name;
+            }
+            
+            // Try to map mesh name to carData key
+            if (name) {
+                const lowerName = name.toLowerCase();
+                // Check mapping table
+                for (const [pattern, dataKey] of Object.entries(meshNameMapping)) {
+                    if (lowerName.includes(pattern)) {
+                        if (carData[dataKey]) {
+                            // Store the component type for future reference
+                            object.userData.componentType = dataKey;
+                            return dataKey;
+                        }
+                    }
+                }
+                
+                // Try to match by keywords in the name
+                const keywords = {
+                    'cube': 'engine_block',
+                    'cylinder': 'cylinder',
+                    'fan': 'supercharger',
+                    'gear': 'crankshaft',
+                    'chrome': 'engine_block',
+                    'material': 'engine_block',
+                    'piston': 'piston_1',
+                    'valve': 'valve_intake',
+                    'crank': 'crankshaft',
+                    'cam': 'camshaft',
+                    'turbo': 'turbocharger',
+                    'intake': 'intake_manifold',
+                    'exhaust': 'exhaust_manifold',
+                    'head': 'cylinder_head',
+                    'block': 'engine_block',
+                };
+                
+                for (const [keyword, dataKey] of Object.entries(keywords)) {
+                    if (lowerName.includes(keyword) && carData[dataKey]) {
+                        // Store the component type for future reference
+                        object.userData.componentType = dataKey;
+                        return dataKey;
+                    }
+                }
+            }
+            
+            // Traverse up parent chain to find a named component
+            while (current.parent) {
+                current = current.parent;
+                if (current.name && carData[current.name]) {
+                    return current.name;
+                }
+                // Also check if name contains common component keywords
+                if (current.name) {
+                    const lowerName = current.name.toLowerCase();
+                    // Try to match partial names
+                    for (const key in carData) {
+                        if (lowerName.includes(key.toLowerCase()) || key.toLowerCase().includes(lowerName)) {
+                            return key;
+                        }
+                    }
+                }
+            }
+            
+            // Return original name or try to extract from object name
+            return name || 'Unknown';
+        }
+
+        // Helper function to clear ALL highlights from ALL meshes
+        function clearAllHighlights() {
+            carGroup.traverse((child) => {
+                if (child.isMesh || child.isSkinnedMesh || child.isInstancedMesh) {
+                    if (child.material) {
+                        const materials = Array.isArray(child.material) ? child.material : [child.material];
+                        materials.forEach((mat, index) => {
+                            if (mat.emissive) {
+                                const key = child.uuid + '_' + index;
+                                const originalColor = originalMaterials.get(key);
+                                if (originalColor !== undefined) {
+                                    mat.emissive.setHex(originalColor);
+                                } else {
+                                    mat.emissive.setHex(0x000000);
+                                }
+                            }
+                        });
+                    }
+                }
+            });
+        }
+
+        function selectComponent(object) {
+            // First, clear ALL highlights from ALL meshes to ensure clean state
+            clearAllHighlights();
+            
+            // Then deselect any previously selected object
+            if (selectedObject) {
+                deselectComponent();
+            }
+
+            // Only select THIS specific object (by UUID, not by name)
+            // IMPORTANT: Make sure we're selecting a mesh, not a group
+            let targetMesh = object;
+            if (!targetMesh.isMesh && !targetMesh.isSkinnedMesh && !targetMesh.isInstancedMesh) {
+                // If we clicked on a group, find the first mesh child
+                targetMesh.traverse((child) => {
+                    if ((child.isMesh || child.isSkinnedMesh || child.isInstancedMesh) && targetMesh === object) {
+                        targetMesh = child;
+                    }
+                });
+            }
+            
+            selectedObject = targetMesh;
+            
+            console.log('Selecting specific mesh:', {
+                name: targetMesh.name,
+                uuid: targetMesh.uuid,
+                uniqueId: targetMesh.userData.uniqueId || 'none',
+                componentType: targetMesh.userData.componentType || 'unknown',
+                isMesh: targetMesh.isMesh,
+                parent: targetMesh.parent ? targetMesh.parent.name : 'none'
+            });
+            
+            // Highlight ONLY this specific object - handle both single materials and arrays
+            // IMPORTANT: Clone materials if they're shared to avoid affecting other meshes
+            if (targetMesh.material) {
+                const materials = Array.isArray(targetMesh.material) ? targetMesh.material : [targetMesh.material];
+                const clonedMaterials = [];
+                
+                materials.forEach((mat, index) => {
+                    const key = targetMesh.uuid + '_' + index;
+                    
+                    // Check if material is already cloned for this mesh
+                    if (!targetMesh.userData.clonedMaterials) {
+                        targetMesh.userData.clonedMaterials = [];
+                    }
+                    
+                    // Clone material if not already cloned (to avoid affecting other meshes with same material)
+                    let clonedMat = targetMesh.userData.clonedMaterials[index];
+                    if (!clonedMat) {
+                        clonedMat = mat.clone();
+                        targetMesh.userData.clonedMaterials[index] = clonedMat;
+                        console.log(`Cloned material for ${targetMesh.uuid}[${index}] to avoid affecting other meshes`);
+                    }
+                    
+                    clonedMaterials.push(clonedMat);
+                    
+                    // Store original emissive color
+                    if (!originalMaterials.has(key)) {
+                        const originalColor = clonedMat.emissive ? clonedMat.emissive.getHex() : 0x000000;
+                        originalMaterials.set(key, originalColor);
+                        console.log(`Stored original color for ${targetMesh.uuid}[${index}]:`, originalColor.toString(16));
+                    }
+                    
+                    // Set highlight color ONLY for this specific mesh's cloned material
+                    if (clonedMat.emissive) {
+                        clonedMat.emissive.setHex(0x00d2ff);
+                    } else {
+                        clonedMat.emissive = new THREE.Color(0x00d2ff);
+                    }
+                });
+                
+                // Assign cloned materials to this mesh ONLY (so it doesn't affect others)
+                targetMesh.material = clonedMaterials.length === 1 ? clonedMaterials[0] : clonedMaterials;
+                console.log(`Assigned cloned materials to mesh ${targetMesh.uuid} - ONLY this mesh should be highlighted`);
+                
+                // CRITICAL: Make sure we're NOT highlighting children or siblings
+                // Traverse and ensure children are NOT highlighted
+                if (targetMesh.parent) {
+                    targetMesh.parent.traverse((child) => {
+                        if (child !== targetMesh && (child.isMesh || child.isSkinnedMesh || child.isInstancedMesh)) {
+                            // Make sure other meshes in the same group are NOT highlighted
+                            if (child.material) {
+                                const childMaterials = Array.isArray(child.material) ? child.material : [child.material];
+                                childMaterials.forEach((childMat) => {
+                                    if (childMat.emissive && childMat.emissive.getHex() === 0x00d2ff) {
+                                        // This child was previously highlighted, restore it
+                                        const childKey = child.uuid + '_0';
+                                        const originalColor = originalMaterials.get(childKey);
+                                        if (originalColor !== undefined) {
+                                            childMat.emissive.setHex(originalColor);
+                                        } else {
+                                            childMat.emissive.setHex(0x000000);
+                                        }
+                                    }
+                                });
+                            }
+                        }
+                    });
+                }
+            }
+
+            // Find component name (traverse parent chain if needed)
+            const componentName = findComponentName(object);
+            const data = carData[componentName];
+            const panel = document.getElementById('info-panel');
+            
+            if (data) {
+                document.getElementById('part-title').innerText = data.title;
+                document.getElementById('part-desc').innerText = data.description;
+                document.getElementById('part-materials').innerText = data.materials || 'N/A';
+                document.getElementById('part-maint').innerText = data.maintenance;
+                document.getElementById('part-ecu').innerText = data.ecuRole || 'N/A';
+                panel.classList.add('active');
+                console.log('Selected component:', componentName, 'from object:', object.name);
+                console.log('Panel should be visible now');
+            } else {
+                // Show object name and try to provide helpful info
+                // Try to infer component type from mesh name
+                const meshName = (object.name || '').toLowerCase();
+                let inferredTitle = "Engine Component";
+                let inferredDesc = "Part of the V8 hot rod engine assembly.";
+                
+                if (meshName.includes('cube') || meshName.includes('block')) {
+                    inferredTitle = "Engine Block Component";
+                    inferredDesc = "Structural component of the V8 engine block. Houses cylinders, pistons, and other internal components.";
+                } else if (meshName.includes('cylinder')) {
+                    inferredTitle = "Cylinder Component";
+                    inferredDesc = "Part of the engine cylinder assembly where combustion occurs.";
+                } else if (meshName.includes('fan') || meshName.includes('supercharger')) {
+                    inferredTitle = "Supercharger/Intake Component";
+                    inferredDesc = "Part of the forced induction system that compresses air for the engine.";
+                } else if (meshName.includes('gear') || meshName.includes('crank')) {
+                    inferredTitle = "Crankshaft/Gear Component";
+                    inferredDesc = "Rotating component that converts reciprocating motion into rotational power.";
+                } else if (meshName.includes('chrome')) {
+                    inferredTitle = "Chrome Engine Cover";
+                    inferredDesc = "Decorative or protective cover component with chrome finish.";
+                } else if (meshName.includes('material')) {
+                    inferredTitle = "Engine Component";
+                    inferredDesc = "Structural or functional component of the V8 engine assembly.";
+                }
+                
+                document.getElementById('part-title').innerText = inferredTitle;
+                document.getElementById('part-desc').innerText = inferredDesc + " Mesh name: " + (object.name || 'unnamed');
+                document.getElementById('part-materials').innerText = 'Aluminum, Steel, or Composite materials';
+                document.getElementById('part-maint').innerText = 'Inspect during regular engine maintenance. Check for wear, cracks, or damage.';
+                document.getElementById('part-ecu').innerText = 'ECU monitors engine parameters and may control related systems';
+                panel.classList.add('active');
+                console.log('No exact data found for:', componentName, 'Object name:', object.name, '- showing inferred info');
+                console.log('Panel should be visible now (inferred data)');
+            }
+            
+            // Force panel to show - ensure it's visible
+            panel.style.display = 'block';
+            panel.style.transform = 'translateX(0)';
+            panel.style.opacity = '1';
+            setTimeout(() => {
+                if (!panel.classList.contains('active')) {
+                    panel.classList.add('active');
+                    console.log('Force activated panel');
+                }
+                // Double-check visibility
+                panel.style.display = 'block';
+                panel.style.transform = 'translateX(0)';
+            }, 10);
+        }
+
+        function deselectComponent() {
+            if (selectedObject) {
+                console.log('Deselecting mesh:', {
+                    name: selectedObject.name,
+                    uuid: selectedObject.uuid,
+                    uniqueId: selectedObject.userData.uniqueId || 'none'
+                });
+                
+                // Restore original materials ONLY for this specific object
+                if (selectedObject.material) {
+                    const materials = Array.isArray(selectedObject.material) ? selectedObject.material : [selectedObject.material];
+                    materials.forEach((mat, index) => {
+                        const key = selectedObject.uuid + '_' + index;
+                        const originalColor = originalMaterials.get(key);
+                        if (originalColor !== undefined) {
+                            if (mat.emissive) {
+                                mat.emissive.setHex(originalColor);
+                            }
+                        } else {
+                            // If no original color stored, reset to black
+                            if (mat.emissive) {
+                                mat.emissive.setHex(0x000000);
+                            }
+                        }
+                    });
+                }
+                selectedObject = null;
+            }
+            
+            // Hide info panel - ensure it's fully hidden
+            const panel = document.getElementById('info-panel');
+            panel.classList.remove('active');
+            panel.style.display = 'none';
+            panel.style.transform = 'translateX(100%)';
+            panel.style.opacity = '0';
+            console.log('Panel hidden via deselectComponent');
+        }
+
+        window.addEventListener('click', onMouseClick);
+        document.getElementById('close-panel').addEventListener('click', (e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            console.log('Close panel button clicked');
+            deselectComponent();
+            // Force hide the panel
+            const panel = document.getElementById('info-panel');
+            panel.classList.remove('active');
+            panel.style.display = 'none';
+            panel.style.transform = 'translateX(100%)';
+            panel.style.opacity = '0';
+            console.log('Panel closed');
+        });
+
+        // --- 4. UI CONTROLS ---
+        
+        // Sidebar Section Toggle - Keep sections open independently
+        document.querySelectorAll('.section-header').forEach(header => {
+            header.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const section = header.dataset.section;
+                const content = document.getElementById(`${section}-section`);
+                const isActive = header.classList.contains('active');
+                
+                // Toggle only the clicked section (don't close others)
+                if (isActive) {
+                    // Close this section
+                    header.classList.remove('active');
+                    if (content) {
+                        content.classList.remove('active');
+                    }
+                } else {
+                    // Open this section
+                    header.classList.add('active');
+                    if (content) {
+                        content.classList.add('active');
+                    }
+                }
+            });
+        });
+
+        // Component Submenu Hover Functionality
+        const carComponentTrigger = document.getElementById('car-component-trigger');
+        const componentSubmenu = document.getElementById('component-submenu');
+        let submenuTimeout = null;
+        let isHovering = false;
+
+        if (carComponentTrigger && componentSubmenu) {
+            // Show submenu immediately on hover - use mouseover for better detection
+            carComponentTrigger.addEventListener('mouseenter', (e) => {
+                e.stopPropagation();
+                clearTimeout(submenuTimeout);
+                isHovering = true;
+                componentSubmenu.classList.add('visible');
+            });
+
+            carComponentTrigger.addEventListener('mouseover', (e) => {
+                e.stopPropagation();
+                clearTimeout(submenuTimeout);
+                isHovering = true;
+                componentSubmenu.classList.add('visible');
+            });
+
+            // Keep submenu open when hovering over it
+            componentSubmenu.addEventListener('mouseenter', (e) => {
+                e.stopPropagation();
+                clearTimeout(submenuTimeout);
+                isHovering = true;
+                componentSubmenu.classList.add('visible');
+            });
+
+            componentSubmenu.addEventListener('mouseover', (e) => {
+                e.stopPropagation();
+                clearTimeout(submenuTimeout);
+                isHovering = true;
+                componentSubmenu.classList.add('visible');
+            });
+
+            // Hide submenu when mouse leaves
+            const hideSubmenu = () => {
+                isHovering = false;
+                submenuTimeout = setTimeout(() => {
+                    if (!isHovering) {
+                        componentSubmenu.classList.remove('visible');
+                    }
+                }, 200);
+            };
+
+            carComponentTrigger.addEventListener('mouseleave', hideSubmenu);
+            componentSubmenu.addEventListener('mouseleave', hideSubmenu);
+        }
+
+        // Overview Sidebar Toggle
+        const overviewSidebar = document.getElementById('overview-sidebar');
+        const canvasContainer = document.getElementById('canvas-container');
+        
+        document.getElementById('btn-overview').addEventListener('click', (e) => {
+            e.stopPropagation();
+            overviewSidebar.classList.remove('hidden');
+            setTimeout(() => {
+                overviewSidebar.classList.add('active');
+                canvasContainer.classList.add('overview-open');
+            }, 10);
+        });
+
+        document.getElementById('close-overview').addEventListener('click', (e) => {
+            e.stopPropagation();
+            overviewSidebar.classList.remove('active');
+            canvasContainer.classList.remove('overview-open');
+            setTimeout(() => {
+                overviewSidebar.classList.add('hidden');
+            }, 300);
+        });
+
+        // Open first section by default (View section, skip Overview)
+        const viewHeader = document.querySelector('[data-section="view"]');
+        if (viewHeader) {
+            viewHeader.click();
+        }
+        
+        // Wireframe Toggle
+        let wireframeMode = false;
+        document.getElementById('btn-wireframe').addEventListener('click', (e) => {
+            e.stopPropagation();
+            wireframeMode = !wireframeMode;
+            document.getElementById('btn-wireframe').innerText = wireframeMode ? "Solid" : "Wireframe";
+            
+            // Toggle wireframe for all meshes in the car group
+            carGroup.traverse((child) => {
+                if (child.isMesh) {
+                    if (child.material) {
+                        const materials = Array.isArray(child.material) ? child.material : [child.material];
+                        materials.forEach(mat => {
+                            if (mat) {
+                                mat.wireframe = wireframeMode;
+                            }
+                        });
+                    }
+                }
+            });
+        });
+
+        // Background Mode Toggle (Dark / Grey)
+        document.getElementById('btn-bg-mode').addEventListener('click', (e) => {
+            e.stopPropagation();
+            bgMode = bgMode === 'dark' ? 'grey' : 'dark';
+            document.getElementById('btn-bg-mode').innerText = bgMode === 'dark' ? "Dark" : "Grey";
+            
+            if (bgMode === 'dark') {
+                // Dark mode: dark grey/black background
+                scene.background = new THREE.Color(0x1a1a1a);
+                scene.fog = new THREE.Fog(0x1a1a1a, 20, 100);
+            } else {
+                // Grey mode: soft light grey background
+                scene.background = new THREE.Color(0xd3d3d3);
+                scene.fog = new THREE.Fog(0xd3d3d3, 20, 100);
+            }
+        });
+        
+        // Exploded View
+        document.getElementById('btn-explode').addEventListener('click', (e) => {
+            e.stopPropagation();
+            carController.toggleExplodedView();
+        });
+
+        // Decompose / Compose parts (spreads ALL meshes away from center - organized exploded view)
+        let isDecomposed = false;
+        let allMeshes = [];
+        
+        document.getElementById('btn-decompose').addEventListener('click', (e) => {
+            e.stopPropagation();
+            
+            // Collect ALL meshes from the entire model (recursive traversal)
+            // Check for all mesh types: Mesh, SkinnedMesh, InstancedMesh, etc.
+            allMeshes = [];
+            
+            // First, try to get the model directly if we have a reference
+            if (loadedModel) {
+                loadedModel.traverse((child) => {
+                    if (child.isMesh || child.isSkinnedMesh || child.isInstancedMesh || 
+                        (child.type === 'Mesh') || (child.type === 'SkinnedMesh') || (child.type === 'InstancedMesh')) {
+                        if (!allMeshes.includes(child)) {
+                            // Store original visibility state
+                            if (child.userData.originalVisible === undefined) {
+                                child.userData.originalVisible = child.visible;
+                            }
+                            child.visible = true;
+                            
+                            if (!child.userData.originalPos) {
+                                child.userData.originalPos = child.position.clone();
+                            }
+                            if (!child.userData.originalRot) {
+                                child.userData.originalRot = child.rotation.clone();
+                            }
+                            if (!child.userData.originalScale) {
+                                child.userData.originalScale = child.scale.clone();
+                            }
+                            child.updateMatrixWorld();
+                            const worldPos = new THREE.Vector3();
+                            child.getWorldPosition(worldPos);
+                            child.userData.originalWorldPos = worldPos.clone();
+                            allMeshes.push(child);
+                        }
+                    }
+                });
+            }
+            
+            // Also traverse carGroup to catch everything
+            carGroup.traverse((child) => {
+                // Check for all types of meshes
+                if (child.isMesh || child.isSkinnedMesh || child.isInstancedMesh || 
+                    (child.type === 'Mesh') || (child.type === 'SkinnedMesh') || (child.type === 'InstancedMesh')) {
+                    // Store original visibility state
+                    if (child.userData.originalVisible === undefined) {
+                        child.userData.originalVisible = child.visible;
+                    }
+                    // Make sure mesh is visible for decomposition
+                    child.visible = true;
+                    
+                    // Store original position if not already stored
+                    if (!child.userData.originalPos) {
+                        child.userData.originalPos = child.position.clone();
+                    }
+                    // Store original rotation if not stored
+                    if (!child.userData.originalRot) {
+                        child.userData.originalRot = child.rotation.clone();
+                    }
+                    // Store original scale if not stored
+                    if (!child.userData.originalScale) {
+                        child.userData.originalScale = child.scale.clone();
+                    }
+                    // Store original world position for better decomposition
+                    child.updateMatrixWorld();
+                    const worldPos = new THREE.Vector3();
+                    child.getWorldPosition(worldPos);
+                    child.userData.originalWorldPos = worldPos.clone();
+                    allMeshes.push(child);
+                }
+            });
+            
+            // Also check the engineGroup directly if it exists
+            const engineGroup = carGroup.getObjectByName('v8_engine');
+            if (engineGroup) {
+                engineGroup.traverse((child) => {
+                    if ((child.isMesh || child.isSkinnedMesh || child.isInstancedMesh || 
+                         (child.type === 'Mesh') || (child.type === 'SkinnedMesh') || (child.type === 'InstancedMesh')) &&
+                        !allMeshes.includes(child)) {
+                        // Store original visibility state
+                        if (child.userData.originalVisible === undefined) {
+                            child.userData.originalVisible = child.visible;
+                        }
+                        child.visible = true;
+                        
+                        if (!child.userData.originalPos) {
+                            child.userData.originalPos = child.position.clone();
+                        }
+                        if (!child.userData.originalRot) {
+                            child.userData.originalRot = child.rotation.clone();
+                        }
+                        if (!child.userData.originalScale) {
+                            child.userData.originalScale = child.scale.clone();
+                        }
+                        child.updateMatrixWorld();
+                        const worldPos = new THREE.Vector3();
+                        child.getWorldPosition(worldPos);
+                        child.userData.originalWorldPos = worldPos.clone();
+                        allMeshes.push(child);
+                    }
+                });
+            }
+
+            console.log('Found meshes for decomposition:', allMeshes.length);
+            console.log('Mesh names:', allMeshes.map((m, i) => `${i}: ${m.name || 'unnamed'}`));
+            console.log('Mesh names:', allMeshes.map(m => m.name || 'unnamed'));
+
+            if (!isDecomposed) {
+                // Compute bounding box center of ALL meshes in world space
+                const box = new THREE.Box3();
+                allMeshes.forEach(mesh => {
+                    mesh.updateMatrixWorld();
+                    box.expandByObject(mesh);
+                });
+                const centerWorld = box.getCenter(new THREE.Vector3());
+                const size = box.getSize(new THREE.Vector3());
+                const maxSize = Math.max(size.x, size.y, size.z);
+                
+                console.log('Decomposition center:', centerWorld);
+                console.log('Bounding box size:', size);
+                console.log('Max size:', maxSize);
+
+                // Decompose each mesh with organized spread
+                allMeshes.forEach((mesh, index) => {
+                    // Use original world position (stored earlier)
+                    const originalWorldPos = mesh.userData.originalWorldPos;
+                    
+                    // Calculate direction from center to original position
+                    const dir = originalWorldPos.clone().sub(centerWorld);
+                    let distance = dir.length();
+                    
+                    // If mesh is at or very close to center, distribute evenly
+                    if (distance < 0.01) {
+                        // Distribute evenly in a sphere pattern
+                        const angle = (index / allMeshes.length) * Math.PI * 2;
+                        const elevation = Math.acos(2 * (index % allMeshes.length) / allMeshes.length - 1);
+                        dir.set(
+                            Math.sin(elevation) * Math.cos(angle),
+                            Math.cos(elevation),
+                            Math.sin(elevation) * Math.sin(angle)
+                        );
+                        distance = maxSize * 0.2; // Use 20% of model size as base
+                    } else {
+                        dir.normalize();
+                    }
+                    
+                    // Calculate spread distance - organized and reasonable
+                    // Base spread is 25% of model size, plus distance-based spread (capped)
+                    const baseSpread = maxSize * 0.25;
+                    const distanceFactor = Math.min(distance / maxSize, 1.0); // Normalize to 0-1
+                    const additionalSpread = distanceFactor * maxSize * 0.35; // Up to 35% more
+                    const totalSpread = baseSpread + additionalSpread;
+                    
+                    // Calculate new world position (move outward from original position)
+                    const newWorldPos = originalWorldPos.clone().add(dir.multiplyScalar(totalSpread));
+                    
+                    // Convert to local space relative to mesh's parent
+                    mesh.parent.updateMatrixWorld();
+                    let localNewPos;
+                    try {
+                        localNewPos = mesh.parent.worldToLocal(newWorldPos);
+                    } catch (e) {
+                        // Fallback: work in local space directly
+                        const localCenter = mesh.parent.worldToLocal(centerWorld.clone());
+                        const localDir = mesh.userData.originalPos.clone().sub(localCenter);
+                        const localDist = localDir.length();
+                        if (localDist > 0.01) {
+                            localDir.normalize();
+                        } else {
+                            // Use default direction
+                            localDir.set(0, 1, 0);
+                        }
+                        localNewPos = mesh.userData.originalPos.clone().add(localDir.multiplyScalar(totalSpread));
+                    }
+                    
+                    // Clamp the position to reasonable values (prevent extreme positions)
+                    // Use model size to determine reasonable bounds
+                    const maxBound = maxSize * 2.5; // Allow up to 2.5x model size
+                    localNewPos.x = Math.max(-maxBound, Math.min(maxBound, localNewPos.x));
+                    localNewPos.y = Math.max(-maxBound, Math.min(maxBound, localNewPos.y));
+                    localNewPos.z = Math.max(-maxBound, Math.min(maxBound, localNewPos.z));
+                    
+                    // Verify the position is reasonable
+                    if (isNaN(localNewPos.x) || isNaN(localNewPos.y) || isNaN(localNewPos.z)) {
+                        console.warn(`Invalid position for mesh ${index} (${mesh.name || 'unnamed'}), using fallback`);
+                        // Fallback: simple offset in local space
+                        const offset = dir.clone().multiplyScalar(totalSpread);
+                        localNewPos.copy(mesh.userData.originalPos).add(offset);
+                    }
+                    
+                    // Animate to new position smoothly
+                    animateMeshPosition(mesh, mesh.userData.originalPos, localNewPos, 1.0);
+                    
+                    console.log(`Mesh ${index}: ${mesh.name || 'unnamed'} - spreading ${totalSpread.toFixed(2)} units (${(totalSpread/maxSize*100).toFixed(1)}% of model size) from`, mesh.userData.originalPos.toArray().map(v => v.toFixed(2)), 'to', localNewPos.toArray().map(v => v.toFixed(2)));
+                });
+                
+                isDecomposed = true;
+                document.getElementById('btn-decompose').innerText = 'Compose';
+                console.log('Decomposition complete - parts spreading out');
+            } else {
+                // Restore all meshes to original positions with animation
+                allMeshes.forEach((mesh, index) => {
+                    if (mesh.userData.originalPos) {
+                        animateMeshPosition(mesh, mesh.position, mesh.userData.originalPos, 0.8);
+                        // Restore original visibility
+                        if (mesh.userData.originalVisible !== undefined) {
+                            mesh.visible = mesh.userData.originalVisible;
+                        }
+                        console.log(`Restoring mesh ${index}: ${mesh.name || 'unnamed'}`);
+                    }
+                });
+                isDecomposed = false;
+                document.getElementById('btn-decompose').innerText = 'Decompose';
+                console.log('Composition complete - parts returning');
+            }
+        });
+
+        // Helper function to animate mesh position smoothly
+        function animateMeshPosition(mesh, startPos, targetPos, duration) {
+            const startTime = Date.now();
+            const start = startPos.clone();
+            const target = targetPos.clone();
+            
+            function animate() {
+                const elapsed = (Date.now() - startTime) / 1000;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                // Easing function (ease out cubic)
+                const eased = 1 - Math.pow(1 - progress, 3);
+                
+                mesh.position.lerpVectors(start, target, eased);
+                
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    mesh.position.copy(target);
+                }
+            }
+            animate();
+        }
+
+        // Drive Mode
+        document.getElementById('btn-drive').addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isDriving = !carController.state.isDriving;
+            carController.setDrivingMode(isDriving);
+            
+            // Toggle physics mode
+            if (isDriving && !usePhysics && CANNON && PhysicsController && world) {
+                usePhysics = true;
+                if (!physicsController) {
+                    try {
+                        physicsController = new PhysicsController(world, carGroup, CANNON);
+                    } catch (e) {
+                        console.error('Failed to create physics controller:', e);
+                        usePhysics = false;
+                    }
+                }
+            }
+            
+            document.getElementById('btn-drive').innerText = isDriving ? "Stop" : "Start";
+            document.getElementById('driving-controls').classList.toggle('hidden', !isDriving);
+        });
+
+        // Visibility Toggle
+        document.getElementById('btn-hide-parts').addEventListener('click', (e) => {
+            e.stopPropagation();
+            document.getElementById('visibility-controls').classList.toggle('hidden');
+        });
+
+        // Door Controls
+        document.querySelectorAll('.door-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const doorName = btn.dataset.door;
+                carController.toggleDoor(doorName);
+            });
+        });
+
+        // Driving Controls
+        let accelerating = false;
+        let braking = false;
+
+        document.getElementById('btn-accelerate').addEventListener('mousedown', () => accelerating = true);
+        document.getElementById('btn-accelerate').addEventListener('mouseup', () => accelerating = false);
+        document.getElementById('btn-accelerate').addEventListener('mouseleave', () => accelerating = false);
+        
+        document.getElementById('btn-brake').addEventListener('mousedown', () => braking = true);
+        document.getElementById('btn-brake').addEventListener('mouseup', () => braking = false);
+        document.getElementById('btn-brake').addEventListener('mouseleave', () => braking = false);
+
+        // Steering Slider
+        document.getElementById('steering-slider').addEventListener('input', (e) => {
+            const angle = (e.target.value * Math.PI) / 180;
+            carController.steerWheels(angle);
+            if (usePhysics && physicsController) {
+                physicsController.setSteering(angle);
+            }
+            document.getElementById('steering-value').textContent = e.target.value + '°';
+        });
+
+        // Color Customization
+        document.getElementById('color-chassis').addEventListener('input', (e) => {
+            carController.changePartColor('chassis', e.target.value);
+        });
+
+        document.getElementById('color-engine').addEventListener('input', (e) => {
+            carController.changePartColor('engine_block', e.target.value);
+        });
+
+        // Hide/Show Parts
+        document.getElementById('btn-hide-parts').addEventListener('click', (e) => {
+            e.stopPropagation();
+            document.getElementById('visibility-controls').classList.toggle('hidden');
+        });
+
+        document.querySelectorAll('#visibility-controls input[type="checkbox"]').forEach(checkbox => {
+            checkbox.addEventListener('change', (e) => {
+                const partName = e.target.dataset.part;
+                const part = carController.parts[partName];
+                if (part) {
+                    part.visible = e.target.checked;
+                }
+            });
+        });
+
+        // Reset View
+        document.getElementById('btn-reset').addEventListener('click', (e) => {
+            e.stopPropagation();
+            camera.position.set(3, 2, 3);
+            controls.target.set(0, 0, 0);
+            controls.update();
+            
+            if (carController.state.exploded) {
+                carController.toggleExplodedView();
+            }
+            
+            if (carController.state.isDriving) {
+                carController.setDrivingMode(false);
+                document.getElementById('btn-drive').innerText = "Drive Mode";
+                document.getElementById('driving-controls').classList.add('hidden');
+            }
+            
+            // Reset doors
+            Object.keys(carController.state.doorsOpen).forEach(key => {
+                if (carController.state.doorsOpen[key]) {
+                    carController.toggleDoor(`door_${key}`);
+                }
+            });
+            
+            deselectComponent();
+        });
+
+        // --- 5. RENDER LOOP ---
+        let lastTime = 0;
+        function animate(currentTime) {
+            requestAnimationFrame(animate);
+
+            const deltaTime = Math.min((currentTime - lastTime) / 1000, 0.1);
+            if (deltaTime === 0) deltaTime = 0.016; // Fallback to 60fps
+            lastTime = currentTime;
+
+            // Update physics
+            if (usePhysics && physicsController) {
+                if (accelerating && carController.state.isDriving) {
+                    physicsController.applyEngineForce(1500);
+                } else if (braking) {
+                    physicsController.applyBrake(100);
+                } else {
+                    physicsController.applyEngineForce(0);
+                    physicsController.applyBrake(0);
+                }
+                physicsController.update(deltaTime);
+                physicsController.syncVisuals(carController);
+            } else {
+                // Update car controller (non-physics mode)
+                if (accelerating && carController.state.isDriving) {
+                    carController.accelerate(deltaTime);
+                } else if (braking) {
+                    carController.brake(deltaTime);
+                } else if (!accelerating && !braking && carController.state.isDriving) {
+                    carController.state.speed = Math.max(carController.state.speed - deltaTime * 2, 0);
+                }
+                carController.update(deltaTime);
+            }
+
+            // Update speed display
+            const speed = usePhysics && physicsController ? 
+                Math.abs(physicsController.chassisBody.velocity.length() * 3.6) : 
+                Math.round(carController.state.speed * 10);
+            document.getElementById('speed-display').textContent = Math.round(speed);
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        // Ensure initial render
+        console.log('Scene children:', scene.children.length);
+        console.log('Car group children:', carGroup.children.length);
+        renderer.render(scene, camera);
+        animate(0);
+
+        // Handle Resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
